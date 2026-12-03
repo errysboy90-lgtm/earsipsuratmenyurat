@@ -1,0 +1,488 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>e-Arsip — Pusat Kendali Surat &amp; Arsip Fisik</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Poppins:wght@600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+  <!-- Vendor lokal offline-ready (QR Code BRC-01) -->
+  <script defer src="js/vendor/qrcode.min.js"></script>
+  <!-- Google Identity Services (aktif otomatis bila GOOGLE_CLIENT_ID diatur) -->
+  <script async defer src="https://accounts.google.com/gsi/client"></script>
+  <!-- jsPDF untuk cetak Laporan & Kwitansi PDF client-side ber-QR HMAC (0 kuota Drive) -->
+  <script defer src="https://cdn.jsdelivr.net/npm/jspdf@2.5.2/dist/jspdf.umd.min.js"></script>
+  <script defer src="js/config.js"></script>
+  <script defer src="js/api.js"></script>
+  <script defer src="js/qr-barcode.js"></script>
+  <script defer src="js/struk-engine.js"></script>
+  <script defer src="js/struk-printer.js"></script>
+  <script defer src="js/struk-ui.js"></script>
+  <script defer src="js/laporan-pdf.js"></script>
+  <script defer src="js/app.js"></script>
+</head>
+<body>
+  <div class="bg-nebula" aria-hidden="true"></div>
+  <div id="toast-stack" class="toast-stack" aria-live="polite"></div>
+
+  <!-- ======================================================================
+       1. LANDING PAGE INTERNAL (1:1 REFERENSI DESAIN, PRA-LOGIN)
+       ====================================================================== -->
+  <div id="landing-view">
+    <div class="landing-nav-wrap">
+      <nav class="landing-nav" aria-label="Navigasi Utama">
+        <a href="#beranda" class="brand-lockup">
+          <svg width="36" height="36" viewBox="0 0 40 40" fill="none" aria-hidden="true">
+            <defs>
+              <linearGradient id="hexG" x1="0" y1="0" x2="40" y2="40">
+                <stop offset="0%" stop-color="#19D3FF"/>
+                <stop offset="100%" stop-color="#7C3AED"/>
+              </linearGradient>
+            </defs>
+            <polygon points="20,2 36,11 36,29 20,38 4,29 4,11" fill="rgba(13,27,69,0.9)" stroke="url(#hexG)" stroke-width="2.2"/>
+            <path d="M20 9L29 14V25L20 30L11 25V14L20 9Z" fill="url(#hexG)" fill-opacity="0.28" stroke="#19D3FF" stroke-width="1.4"/>
+            <path d="M11 14L20 19L29 14M20 19V30" stroke="#E8EEFF" stroke-width="1.5"/>
+          </svg>
+          <div>
+            <div class="brand-name" data-brand-name>e-Arsip</div>
+            <div class="brand-sub" data-brand-tagline>PUSAT KENDALI SURAT &amp; ARSIP</div>
+          </div>
+        </a>
+
+        <div class="landing-links">
+          <a href="#beranda" class="active">Beranda</a>
+          <a href="#modul">Modul</a>
+          <a href="#keunggulan">Keunggulan</a>
+          <a href="#layanan">Layanan</a>
+          <a href="#pengguna">Pengguna</a>
+          <a href="#akses">Akses</a>
+        </div>
+
+        <div class="nav-actions">
+          <button type="button" class="icon-btn" id="btn-theme-landing" title="Ganti Tema Terang/Gelap" aria-label="Ganti Tema">☀</button>
+          <button type="button" class="btn btn-primary btn-pill" data-open-login>🔒 Masuk Sistem</button>
+        </div>
+      </nav>
+    </div>
+
+    <main class="landing-container">
+      <!-- HERO SECTION -->
+      <section id="beranda" class="hero-section">
+        <div>
+          <div class="eyebrow">● ARSIP TERKENDALI · TANPA SERVER BERBAYAR</div>
+          <h1 class="hero-title">
+            Satu Pusat Kendali
+            <span class="hero-title-grad">Surat &amp; Arsip Fisik</span>
+          </h1>
+          <p class="hero-sub">
+            <strong>Kertas tetap menjadi dokumen resmi; sistem menjadi otaknya.</strong>
+            Catat cepat surat masuk, pesan nomor anti-ganda dengan barcode QR, lacak posisi dokumen asli, dan pantau Radar Tenggat dalam satu aplikasi internal.
+          </p>
+          <div class="hero-ctas">
+            <button type="button" class="btn btn-primary btn-pill" data-open-login>Masuk ke Sistem →</button>
+            <a href="#modul" class="btn btn-secondary btn-pill">▶ Lihat Alur Kerja</a>
+          </div>
+        </div>
+
+        <div class="hero-visual">
+          <div class="hero-stage">
+            <svg viewBox="0 0 540 310" width="100%" height="auto" fill="none" aria-label="Ilustrasi Pusat Kendali Arsip Digital">
+              <defs>
+                <linearGradient id="bldGlow" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0%" stop-color="#19D3FF" stop-opacity="0.85"/>
+                  <stop offset="100%" stop-color="#7C3AED" stop-opacity="0.55"/>
+                </linearGradient>
+              </defs>
+              <!-- Tech Floor Rings -->
+              <ellipse cx="260" cy="264" rx="210" ry="26" fill="rgba(25,211,255,0.12)" stroke="#19D3FF" stroke-opacity="0.45"/>
+              <ellipse cx="260" cy="264" rx="145" ry="15" stroke="#3B82F6" stroke-opacity="0.6" stroke-dasharray="6 5"/>
+              <!-- Background City Skyline -->
+              <rect x="44" y="130" width="38" height="122" rx="4" fill="#0B1942" stroke="#1E6BFF" stroke-opacity="0.35"/>
+              <rect x="92" y="95" width="44" height="157" rx="4" fill="#0D1F4D" stroke="#1E6BFF" stroke-opacity="0.35"/>
+              <rect x="385" y="108" width="46" height="144" rx="4" fill="#0D1F4D" stroke="#1E6BFF" stroke-opacity="0.35"/>
+              <rect x="442" y="142" width="36" height="110" rx="4" fill="#0B1942" stroke="#1E6BFF" stroke-opacity="0.35"/>
+              <!-- Main Glowing Glass Archive Headquarters -->
+              <polygon points="145,250 145,104 250,62 365,104 365,250" fill="#0D1B45" stroke="url(#bldGlow)" stroke-width="2.4"/>
+              <polygon points="155,148 250,112 355,148" fill="none" stroke="#19D3FF" stroke-width="2"/>
+              <rect x="165" y="156" width="170" height="40" rx="5" fill="rgba(25,211,255,0.12)" stroke="#19D3FF" stroke-opacity="0.45"/>
+              <rect x="165" y="204" width="170" height="40" rx="5" fill="rgba(124,58,237,0.15)" stroke="#8B5CF6" stroke-opacity="0.45"/>
+              <!-- Archive Racks / Data Nodes inside Building -->
+              <line x1="205" y1="156" x2="205" y2="244" stroke="#19D3FF" stroke-opacity="0.4"/>
+              <line x1="250" y1="156" x2="250" y2="244" stroke="#19D3FF" stroke-opacity="0.4"/>
+              <line x1="295" y1="156" x2="295" y2="244" stroke="#19D3FF" stroke-opacity="0.4"/>
+              <circle cx="250" cy="88" r="10" fill="#19D3FF" fill-opacity="0.25" stroke="#19D3FF" stroke-width="2"/>
+              <path d="M245 88L249 92L256 84" stroke="#E8EEFF" stroke-width="2" stroke-linecap="round"/>
+            </svg>
+          </div>
+
+          <div class="hero-hud">
+            <div class="hud-head">
+              <span class="icon-well" style="width:34px;height:34px;">📡</span>
+              <div>
+                <div style="font-weight:700;font-size:13px;">e-Arsip Terhubung</div>
+                <div style="font-size:11px;color:var(--accent-cyan);">Siap Operasi Internal</div>
+              </div>
+            </div>
+            <div class="hud-list">
+              <div class="hud-row"><span>Penomoran Anti-Ganda</span><span class="hud-dot"></span></div>
+              <div class="hud-row"><span>Pelacak Posisi Fisik</span><span class="hud-dot"></span></div>
+              <div class="hud-row"><span>Radar Tenggat Aktif</span><span class="hud-dot"></span></div>
+              <div class="hud-row"><span>Bukti Drive &amp; QR</span><span class="hud-dot"></span></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 4 STAT KPI CARDS -->
+      <section class="stats-strip" aria-label="Target Kinerja Operasional">
+        <div class="glass-card hoverable stat-card">
+          <div class="icon-well">🔢</div>
+          <div>
+            <div class="stat-value">0</div>
+            <div class="stat-label">Nomor Ganda &amp; Bolong</div>
+            <div class="stat-sub">LockService + flush atomik</div>
+          </div>
+        </div>
+        <div class="glass-card hoverable stat-card">
+          <div class="icon-well">⚡</div>
+          <div>
+            <div class="stat-value">≤ 1 Mnt</div>
+            <div class="stat-label">Cari Dokumen Fisik</div>
+            <div class="stat-sub">Cari Kilat &amp; kode lokasi</div>
+          </div>
+        </div>
+        <div class="glass-card hoverable stat-card">
+          <div class="icon-well">✅</div>
+          <div>
+            <div class="stat-value">≥ 95%</div>
+            <div class="stat-label">Kelengkapan Berkas</div>
+            <div class="stat-sub">Checklist paket &amp; termin</div>
+          </div>
+        </div>
+        <div class="glass-card hoverable stat-card">
+          <div class="icon-well">⏰</div>
+          <div>
+            <div class="stat-value">H-90→H-7</div>
+            <div class="stat-label">Radar &amp; Legalitas</div>
+            <div class="stat-sub">Ringkasan pagi 07.30</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 4 CORE MODULES -->
+      <section id="modul">
+        <div class="section-head">
+          <div>
+            <div class="eyebrow">● MODUL UTAMA</div>
+            <h2 class="section-title">Modul Inti Kendali Surat &amp; Paket</h2>
+          </div>
+          <a href="#layanan" class="text-cyan" style="font-weight:600;font-size:13px;">Lihat Semua Modul →</a>
+        </div>
+
+        <div class="modules-grid">
+          <article class="glass-card hoverable mod-card">
+            <div class="mod-thumb">
+              <span class="mod-tag">Surat Masuk</span>
+              <svg width="110" height="72" viewBox="0 0 110 72" fill="none"><rect x="12" y="14" width="86" height="48" rx="8" stroke="#19D3FF" stroke-width="2" fill="rgba(25,211,255,0.08)"/><path d="M14 18L55 44L96 18" stroke="#8B5CF6" stroke-width="2"/></svg>
+            </div>
+            <h3 class="mod-title">Catat Cepat &amp; Disposisi</h3>
+            <p class="mod-desc">Agenda otomatis <span class="mono">SM-YYYY-0001</span>, simpan draf offline di HP (IndexedDB), unggah bukti foto/PDF, dan cetak lembar disposisi A5.</p>
+            <div class="mod-meta"><span>≤ 30 dtk</span><span>·</span><span>Bukti Drive</span><span>·</span><span>WA/Email</span></div>
+            <button type="button" class="btn btn-secondary btn-sm" data-open-login>Pelajari Modul →</button>
+          </article>
+
+          <article class="glass-card hoverable mod-card">
+            <div class="mod-thumb">
+              <span class="mod-tag">Surat Keluar</span>
+              <svg width="110" height="72" viewBox="0 0 110 72" fill="none"><rect x="26" y="10" width="58" height="52" rx="6" stroke="#19D3FF" stroke-width="2" fill="rgba(25,211,255,0.08)"/><rect x="38" y="20" width="14" height="14" stroke="#E8EEFF" stroke-width="2"/><rect x="58" y="20" width="14" height="14" stroke="#E8EEFF" stroke-width="2"/><rect x="38" y="40" width="14" height="14" stroke="#E8EEFF" stroke-width="2"/><rect x="58" y="40" width="14" height="14" fill="#19D3FF"/></svg>
+            </div>
+            <h3 class="mod-title">Pesan Nomor &amp; Barcode QR</h3>
+            <p class="mod-desc">Pesan nomor serentak tanpa bentrok, tombol <strong>Salin Nomor</strong> &amp; <strong>Salin Barcode PNG</strong> yang langsung menampilkan perihal saat dipindai.</p>
+            <div class="mod-meta"><span>25 Jenis</span><span>·</span><span>QR 400px</span><span>·</span><span>Anti-Ganda</span></div>
+            <button type="button" class="btn btn-secondary btn-sm" data-open-login>Pelajari Modul →</button>
+          </article>
+
+          <article class="glass-card hoverable mod-card">
+            <div class="mod-thumb">
+              <span class="mod-tag">Pengadaan</span>
+              <svg width="110" height="72" viewBox="0 0 110 72" fill="none"><rect x="18" y="14" width="74" height="44" rx="8" stroke="#3B82F6" stroke-width="2" fill="rgba(59,130,246,0.1)"/><path d="M32 36L45 48L78 24" stroke="#22C55E" stroke-width="3" stroke-linecap="round"/></svg>
+            </div>
+            <h3 class="mod-title">Paket, Kontrak &amp; BAST</h3>
+            <p class="mod-desc">Alur 8 tahap pengadaan, checklist berkas per tahap &amp; termin, validasi nilai kontrak, addendum, serta pencatatan BAP/BAST.</p>
+            <div class="mod-meta"><span>8 Tahap</span><span>·</span><span>Checklist</span><span>·</span><span>Sampul A4</span></div>
+            <button type="button" class="btn btn-secondary btn-sm" data-open-login>Pelajari Modul →</button>
+          </article>
+
+          <article class="glass-card hoverable mod-card">
+            <div class="mod-thumb">
+              <span class="mod-tag">Arsip Fisik</span>
+              <svg width="110" height="72" viewBox="0 0 110 72" fill="none"><rect x="20" y="12" width="70" height="14" rx="4" stroke="#19D3FF" stroke-width="1.8"/><rect x="20" y="30" width="70" height="14" rx="4" stroke="#8B5CF6" stroke-width="1.8"/><rect x="20" y="48" width="70" height="14" rx="4" stroke="#19D3FF" stroke-width="1.8"/></svg>
+            </div>
+            <h3 class="mod-title">Lokasi, Pinjam &amp; Opname</h3>
+            <p class="mod-desc">Kode Lemari/Rak/Box/Map, serah terima 1 ketukan, peminjaman bertenggat, opname berkala, dan persetujuan pemusnahan oleh Pimpinan.</p>
+            <div class="mod-meta"><span>Riwayat Kekal</span><span>·</span><span>Opname 2×/th</span><span>·</span><span>Audit</span></div>
+            <button type="button" class="btn btn-secondary btn-sm" data-open-login>Pelajari Modul →</button>
+          </article>
+        </div>
+      </section>
+
+      <!-- SPLIT ADVANTAGE BLOCK -->
+      <section id="keunggulan" class="split-section">
+        <div class="glass-card split-showcase">
+          <div class="split-visual-box">
+            <svg viewBox="0 0 220 220" width="180" height="180" fill="none">
+              <circle cx="110" cy="110" r="88" stroke="#19D3FF" stroke-opacity="0.35" stroke-dasharray="6 6"/>
+              <rect x="48" y="46" width="124" height="128" rx="14" fill="rgba(13,27,69,0.9)" stroke="#19D3FF" stroke-width="2"/>
+              <line x1="66" y1="80" x2="154" y2="80" stroke="#3B82F6" stroke-width="3" stroke-linecap="round"/>
+              <line x1="66" y1="106" x2="138" y2="106" stroke="#8B5CF6" stroke-width="3" stroke-linecap="round"/>
+              <line x1="66" y1="132" x2="146" y2="132" stroke="#19D3FF" stroke-width="3" stroke-linecap="round"/>
+              <circle cx="154" cy="154" r="24" fill="#050B1F" stroke="#22C55E" stroke-width="2.5"/>
+              <path d="M144 154L151 161L165 147" stroke="#22C55E" stroke-width="2.5" stroke-linecap="round"/>
+            </svg>
+          </div>
+          <div>
+            <div class="eyebrow">● KEUNGGULAN SISTEM</div>
+            <h2 class="section-title" style="margin-bottom:10px;">Lebih Dari Sekadar Agenda, Kendali Penuh Arsip</h2>
+            <p class="muted" style="font-size:13px;margin:0 0 18px;">
+              Berjalan 100% di ekosistem Google Workspace perusahaan Anda tanpa biaya sewa server bulanan, lengkap dengan cache berlapis berkecepatan tinggi.
+            </p>
+            <button type="button" class="btn btn-primary btn-pill" data-open-login>Masuk Workspace →</button>
+          </div>
+        </div>
+
+        <div class="adv-stack">
+          <div class="glass-card hoverable adv-item">
+            <div class="icon-well">🔐</div>
+            <div>
+              <h4>Penomoran Serentak Tanpa Celah</h4>
+              <p>Kunci transaksi <span class="mono">LockService</span> menjamin 10 permintaan bersamaan tetap menghasilkan nomor unik berurutan.</p>
+            </div>
+          </div>
+          <div class="glass-card hoverable adv-item">
+            <div class="icon-well">📍</div>
+            <div>
+              <h4>Posisi Dokumen Asli Selalu Terlacak</h4>
+              <p>Ketahui seketika apakah berkas asli berada di Arsip, Pemegang, Dalam Pengiriman, Di Klien, atau Dipinjam.</p>
+            </div>
+          </div>
+          <div class="glass-card hoverable adv-item">
+            <div class="icon-well">📷</div>
+            <div>
+              <h4>Bukti Keberadaan &amp; Pemindai QR</h4>
+              <p>Lampiran foto/PDF tersimpan privat di Drive, plus barcode QR surat keluar yang terbaca langsung oleh kamera HP.</p>
+            </div>
+          </div>
+          <div class="glass-card hoverable adv-item">
+            <div class="icon-well">🛡️</div>
+            <div>
+              <h4>RBAC Ketat &amp; Penyamaran RAHASIA di Server</h4>
+              <p>Hak akses 5 peran diverifikasi server; rahasia API disimpan di Script Properties tanpa pernah menyentuh browser.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 5 SOLUTIONS GRID -->
+      <section id="layanan">
+        <div class="section-head">
+          <div>
+            <div class="eyebrow">● CAKUPAN LAYANAN</div>
+            <h2 class="section-title">Solusi Menyeluruh Administrasi Pengadaan</h2>
+          </div>
+        </div>
+        <div class="solutions-grid">
+          <div class="glass-card hoverable sol-card">
+            <div class="icon-well">📨</div>
+            <h4>Persuratan &amp; Template</h4>
+            <p>Buku agenda masuk/keluar &amp; mesin template dokumen Google Docs/Sheets/Slides ber-PIN.</p>
+          </div>
+          <div class="glass-card hoverable sol-card">
+            <div class="icon-well">📑</div>
+            <h4>Kontrak, Termin &amp; BA</h4>
+            <p>SPK, PO, Addendum, kontrol nilai termin, serta BAP/BAST tertaut langsung ke paket.</p>
+          </div>
+          <div class="glass-card hoverable sol-card">
+            <div class="icon-well">🚚</div>
+            <h4>Ekspedisi &amp; Thermal Print</h4>
+            <p>Kirim massal, resi tanda terima, cetak label lokasi &amp; resi 58/80 mm via Bluetooth/Print.</p>
+          </div>
+          <div class="glass-card hoverable sol-card">
+            <div class="icon-well">⚖️</div>
+            <h4>Legalitas &amp; Retensi</h4>
+            <p>Pantau masa berlaku SBU, NIB, dan bank garansi bertahap sejak H-90 hingga H-7.</p>
+          </div>
+          <div class="glass-card hoverable sol-card">
+            <div class="icon-well">📊</div>
+            <h4>Laporan PDF HMAC &amp; Audit</h4>
+            <p>Grafik rekap, ekspor CSV aman injeksi, PDF ber-QR verifikasi, dan log aktivitas lengkap.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3 PERSONAS -->
+      <section id="pengguna">
+        <div class="section-head">
+          <div>
+            <div class="eyebrow">● PENGGUNA SISTEM</div>
+            <h2 class="section-title">Dirancang untuk Seluruh Tim Pengadaan</h2>
+          </div>
+        </div>
+        <div class="personas-grid">
+          <div class="glass-card hoverable persona-card">
+            <div class="persona-head">
+              <div class="avatar-circle">BR</div>
+              <div>
+                <div style="font-weight:700;">Bu Rina</div>
+                <div class="muted" style="font-size:12px;">Admin Administrasi</div>
+              </div>
+            </div>
+            <div class="stars">★★★★★</div>
+            <p class="muted" style="margin:0;font-size:13px;">“Pencatatan cepat tanpa nomor ganda, disposisi terkirim otomatis, dan posisi seluruh berkas asli langsung terlihat.”</p>
+          </div>
+          <div class="glass-card hoverable persona-card">
+            <div class="persona-head">
+              <div class="avatar-circle">PD</div>
+              <div>
+                <div style="font-weight:700;">Pak Dedi</div>
+                <div class="muted" style="font-size:12px;">Direktur / Pimpinan</div>
+              </div>
+            </div>
+            <div class="stars">★★★★★</div>
+            <p class="muted" style="margin:0;font-size:13px;">“Cukup buka HP untuk cek Radar Tenggat, Ringkasan Pagi 07.30, dan menyetujui pemusnahan arsip secara terkontrol.”</p>
+          </div>
+          <div class="glass-card hoverable persona-card">
+            <div class="persona-head">
+              <div class="avatar-circle">FS</div>
+              <div>
+                <div style="font-weight:700;">Mas Fajar &amp; Mbak Sari</div>
+                <div class="muted" style="font-size:12px;">Staf Proyek &amp; Keuangan</div>
+              </div>
+            </div>
+            <div class="stars">★★★★★</div>
+            <p class="muted" style="margin:0;font-size:13px;">“Pesan nomor dan salin barcode langsung dari lapangan, sementara kelengkapan berkas tagihan dan termin selalu terkawal ≥ 95%.”</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- BOTTOM SPLIT CTA & FOOTER -->
+      <section id="akses" class="bottom-split">
+        <div class="glass-card cta-banner">
+          <div>
+            <h3 style="font-size:20px;margin-bottom:6px;">Siap Menertibkan Arsip Perusahaan?</h3>
+            <p class="muted" style="margin:0 0 14px;font-size:13px;">Masuk menggunakan akun resmi yang telah didaftarkan oleh Super Admin.</p>
+            <button type="button" class="btn btn-primary btn-pill" data-open-login>Masuk Sistem →</button>
+          </div>
+          <div class="icon-well" style="width:68px;height:68px;font-size:28px;">🗂️</div>
+        </div>
+
+        <div class="glass-card cta-banner">
+          <div>
+            <h3 style="font-size:20px;margin-bottom:6px;">Akses Khusus Internal</h3>
+            <p class="muted" style="margin:0 0 14px;font-size:13px;">Tidak ada pendaftaran mandiri. Super Admin mengatur peran, sandi awal, dan akses Google Login dari panel Pengaturan.</p>
+            <span class="pill pill-cyan">🔒 Tanpa Portal Publik · Terverifikasi Server</span>
+          </div>
+        </div>
+      </section>
+
+      <footer class="landing-footer">
+        <div class="footer-col">
+          <div class="brand-lockup" style="margin-bottom:10px;">
+            <span class="brand-name" data-brand-name>e-Arsip</span>
+          </div>
+          <p class="muted" style="font-size:12.5px;margin:0;">Pusat kendali surat dan arsip fisik untuk UMKM pengadaan barang dan jasa.</p>
+        </div>
+        <div class="footer-col">
+          <h5>Modul Utama</h5>
+          <ul>
+            <li><a href="#modul">Surat Masuk &amp; Keluar</a></li>
+            <li><a href="#modul">Paket &amp; Kontrak</a></li>
+            <li><a href="#modul">Arsip Fisik &amp; Opname</a></li>
+          </ul>
+        </div>
+        <div class="footer-col">
+          <h5>Keamanan</h5>
+          <ul>
+            <li>RBAC Server-Side</li>
+            <li>Script Properties Secrets</li>
+            <li>Log Aktivitas Append-Only</li>
+          </ul>
+        </div>
+        <div class="footer-col">
+          <div class="glass-card" style="padding:14px;">
+            <div style="font-weight:700;font-size:13px;margin-bottom:6px;">Mulai Kerja Sekarang</div>
+            <button type="button" class="btn btn-primary btn-sm" style="width:100%;" data-open-login>Login ke Workspace</button>
+          </div>
+        </div>
+      </footer>
+    </main>
+  </div>
+
+  <!-- ======================================================================
+       2. WORKSPACE APLIKASI TERAUTENTIKASI (SPA TANPA DELAY)
+       ====================================================================== -->
+  <div id="app-shell" class="hidden">
+    <aside id="sidebar" class="sidebar" aria-label="Menu Utama">
+      <div class="brand-lockup">
+        <svg width="32" height="32" viewBox="0 0 40 40" fill="none" aria-hidden="true">
+          <polygon points="20,2 36,11 36,29 20,38 4,29 4,11" fill="rgba(13,27,69,0.9)" stroke="#19D3FF" stroke-width="2.2"/>
+          <path d="M12 15L20 20L28 15M20 20V29" stroke="#E8EEFF" stroke-width="1.8"/>
+        </svg>
+        <div>
+          <div class="brand-name" data-brand-name>e-Arsip</div>
+          <div class="brand-sub" data-brand-tagline>ARSIPIK INTERNAL</div>
+        </div>
+      </div>
+
+      <nav id="sidebar-nav" class="sidebar-nav"></nav>
+
+      <div id="sidebar-quick-card" class="sidebar-quick-card hidden">
+        <div style="font-weight:700;font-size:13px;margin-bottom:4px;">Catat Cepat Surat</div>
+        <div class="muted" style="font-size:11.5px;margin-bottom:10px;">Input surat masuk ≤ 30 dtk (tahan offline)</div>
+        <button type="button" class="btn btn-primary btn-sm" style="width:100%;" id="btn-sidebar-catat">+ Catat Cepat</button>
+      </div>
+    </aside>
+
+    <div class="main-column">
+      <header class="topbar">
+        <div style="display:flex;align-items:center;gap:10px;flex:1;">
+          <button type="button" class="icon-btn mobile-menu-btn" id="btn-mobile-menu" aria-label="Buka Menu">☰</button>
+          <button type="button" class="search-trigger" id="btn-open-cari">
+            <span>🔍 Cari Kilat dokumen, nomor, lokasi…</span>
+            <span class="kbd">Ctrl+K</span>
+          </button>
+          <button type="button" class="icon-btn" id="btn-open-qr-scan" title="Pindai QR Surat Keluar" aria-label="Pindai QR">📷</button>
+        </div>
+
+        <div class="topbar-right">
+          <span class="muted" id="topbar-date" style="font-size:12px;display:none;"></span>
+          <button type="button" class="icon-btn" id="btn-notif-bell" title="Radar Tenggat" aria-label="Pengingat Tenggat">
+            🔔<span class="bell-dot hidden" id="bell-badge">0</span>
+          </button>
+          <button type="button" class="icon-btn" id="btn-theme-app" title="Ganti Tema" aria-label="Ganti Tema">☀</button>
+          <button type="button" class="btn btn-secondary btn-sm" id="btn-user-menu">👤 <span id="topbar-user-name">User</span></button>
+        </div>
+      </header>
+
+      <main id="app-main" class="app-content"></main>
+    </div>
+
+    <!-- Mobile Bottom Navigation (360px) -->
+    <nav class="mobile-bottom-nav" aria-label="Navigasi Mobile">
+      <button type="button" class="mnav-btn active" data-route="dashboard">🏠<span>Beranda</span></button>
+      <button type="button" class="mnav-btn" id="mnav-search">🔍<span>Cari</span></button>
+      <button type="button" class="mnav-fab" id="mnav-catat" title="Catat Cepat">+</button>
+      <button type="button" class="mnav-btn" data-route="radar">⏰<span>Tenggat</span></button>
+      <button type="button" class="mnav-btn" id="mnav-menu">☰<span>Menu</span></button>
+    </nav>
+  </div>
+
+  <!-- ======================================================================
+       3. MODAL HOST, PROOF OVERLAY TERPISAH, & PRINT AREA
+       ====================================================================== -->
+  <div id="modal-host" class="modal-backdrop hidden" role="dialog" aria-modal="true"></div>
+  <div id="proof-overlay" class="hidden" role="dialog" aria-modal="true"></div>
+  <div id="print-area"></div>
+</body>
+</html>
