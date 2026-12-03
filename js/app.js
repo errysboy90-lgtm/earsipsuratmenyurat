@@ -2,6 +2,7 @@
  * app.js — Aplikasi Web SPA e-Arsip (Landing Page + Login + Seluruh 12 Modul Operasional)
  * Menggunakan SWR Cache (Api.swr) agar perpindahan antar menu dan data instan tanpa delay.
  */
+ window.bump = window.bump || function () {};
 (function (global) {
   'use strict';
 
