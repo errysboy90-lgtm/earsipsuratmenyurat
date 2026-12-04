@@ -12,19 +12,17 @@
   }
 
   function buildQrPayloadText(sk, settings) {
-    const penerbit = (settings && settings.COMPANY_NAME) || 'Perusahaan Pengadaan';
     const sertakanPerihal = !settings || String(settings.BARCODE_SERTAKAN_PERIHAL || 'TRUE').toUpperCase() === 'TRUE';
     const isRahasia = String(sk.sifat || '').toUpperCase() === 'RAHASIA';
 
     const lines = [
       buildVerifyUrl(sk),
       'Nomor: ' + String(sk.nomor || '').trim(),
-      'Tanggal: ' + String(sk.tanggal || '').slice(0, 10),
-      'Penerbit: ' + String(penerbit).slice(0, 50)
+      'Tgl: ' + String(sk.tanggal || '').slice(0, 10)
     ];
 
     if (sertakanPerihal && !isRahasia && sk.perihal && sk.perihal !== '••••••') {
-      lines.push('Perihal: ' + String(sk.perihal).slice(0, 70));
+      lines.push('Perihal: ' + String(sk.perihal).slice(0, 36));
     }
     return lines.join('\n');
   }
