@@ -5,24 +5,46 @@
 (function (global) {
   'use strict';
 
+  function buildVerifyUrl(sk) {
+    const base = window.location.origin + window.location.pathname;
+    const kode = encodeURIComponent(String((sk && (sk.kode_verifikasi || sk.nomor)) || ''));
+    return base + '#verifikasi=' + kode;
+  }
+
   function buildQrPayloadText(sk, settings) {
     const penerbit = (settings && settings.COMPANY_NAME) || 'Perusahaan Pengadaan';
     const sertakanPerihal = !settings || String(settings.BARCODE_SERTAKAN_PERIHAL || 'TRUE').toUpperCase() === 'TRUE';
     const isRahasia = String(sk.sifat || '').toUpperCase() === 'RAHASIA';
 
     const lines = [
+      buildVerifyUrl(sk),
       'Penerbit: ' + penerbit,
       'Nomor: ' + sk.nomor,
       'Tanggal: ' + String(sk.tanggal || '').slice(0, 10)
     ];
     if (sertakanPerihal && !isRahasia && sk.perihal && sk.perihal !== '••••••') {
-      lines.push('Perihal: ' + String(sk.perihal).slice(0, 150));
+      lines.push('Perihal: ' + String(sk.perihal).slice(0, 120));
     }
     return lines.join('\n');
   }
 
   function renderBarcodeCanvas(canvas, sk, settings) {
+    if (!canvas) return '';
     const text = buildQrPayloadText(sk, settings);
+    if (!global.QRCodeLocal || typeof global.QRCodeLocal.drawToCanvas !== 'function') {
+      const ctx = canvas.getContext('2d');
+      if (ctx) {
+        canvas.width = 400;
+        canvas.height = 120;
+        ctx.fillStyle = '#FFFFFF';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.fillStyle = '#B91C1C';
+        ctx.font = '13px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('QRCodeLocal belum termuat', 200, 64);
+      }
+      return text;
+    }
     global.QRCodeLocal.drawToCanvas(canvas, text, 400, sk.nomor);
     return text;
   }
@@ -50,15 +72,17 @@
     a.remove();
   }
 
-  // Ekstrak nomor surat dari teks QR hasil pindai
   function extractNomorFromQrText(rawText) {
     const s = String(rawText || '').trim();
-    const m = s.match(/Nomor:\s*(.+)/i);
-    if (m) return m[1].trim();
+    const mNomor = s.match(/Nomor:\s*(.+)/i);
+    if (mNomor) return mNomor[1].trim();
+
+    const mHash = s.match(/#(?:verifikasi|kwitansi)=([^\s]+)/i);
+    if (mHash) return decodeURIComponent(mHash[1]).trim();
+
     return s.split(/\r?\n/)[0].trim();
   }
 
-  // Kompresi foto JPG/PNG di <canvas> sebelum base64 upload (LMP-01)
   function compressImageIfNeeded(file) {
     return new Promise(function (resolve, reject) {
       const mime = file.type;
