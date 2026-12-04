@@ -18,12 +18,13 @@
 
     const lines = [
       buildVerifyUrl(sk),
-      'Penerbit: ' + penerbit,
-      'Nomor: ' + sk.nomor,
-      'Tanggal: ' + String(sk.tanggal || '').slice(0, 10)
+      'Nomor: ' + String(sk.nomor || '').trim(),
+      'Tanggal: ' + String(sk.tanggal || '').slice(0, 10),
+      'Penerbit: ' + String(penerbit).slice(0, 50)
     ];
+
     if (sertakanPerihal && !isRahasia && sk.perihal && sk.perihal !== '••••••') {
-      lines.push('Perihal: ' + String(sk.perihal).slice(0, 120));
+      lines.push('Perihal: ' + String(sk.perihal).slice(0, 70));
     }
     return lines.join('\n');
   }
