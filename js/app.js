@@ -16,12 +16,27 @@
     offlineCount: 0
   };
 
+  function getLocalDateIso_() {
+    const now = new Date();
+    return [
+      now.getFullYear(),
+      String(now.getMonth() + 1).padStart(2, '0'),
+      String(now.getDate()).padStart(2, '0')
+    ].join('-');
+  }
+
+  function clearSwrCacheSafe_() {
+    if (global.Api && typeof global.Api.clearAllCache === 'function') {
+      global.Api.clearAllCache();
+    }
+  }
+
   // ========================================================================
   // 1. UTILITAS UI, TOAST, TEMA, MODAL, & PROOF OVERLAY
   // ========================================================================
   function esc(s) {
     return String(s === undefined || s === null ? '' : s)
-      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+      .replace(/&/g, '&').replace(/</g, '<').replace(/>/g, '>').replace(/"/g, '"');
   }
 
   function toast(msg, type) {
@@ -345,7 +360,6 @@
     renderSidebar();
     navigate(STATE.route || 'dashboard');
 
-    // SWR Bootstrap + sinkronisasi offline IndexedDB
     try {
       const res = await global.Api.swr('dashboard.init', { days: STATE.trendDays }, function (fresh) {
         hydrateBoot(fresh);
@@ -380,7 +394,6 @@
     bell.classList.toggle('hidden', nc === 0);
     renderSidebar();
 
-    // Muat template cetak thermal ke StrukPrinter
     global.Api.call('struk.list', {}).then(function (r) {
       global.StrukPrinter.pasang({ templates: r.items || [] });
     }).catch(function () {});
@@ -687,7 +700,7 @@
     openModal({
       title: 'Catat Cepat Surat Masuk',
       html: `
-        <div class="pill pill-cyan" style="margin-bottom:12px;">📶 Draf &amp; foto tersimpan di IndexedDB bila sinyal putus</div>
+        <div class="pill pill-cyan" style="margin-bottom:12px;">📶 Draf & foto tersimpan di IndexedDB bila sinyal putus</div>
         <form id="cc-form">
           <div class="field-group"><label class="field-label">Asal / Pengirim Surat *</label><input id="cc-asal" class="input" required placeholder="Contoh: Pokja Pemilihan / PT Mitra"></div>
           <div class="field-group"><label class="field-label">Perihal / Tentang *</label><input id="cc-perihal" class="input" required placeholder="Contoh: Undangan Klarifikasi Teknis"></div>
@@ -745,7 +758,8 @@
             nomor_surat_asal: box.querySelector('#cc-noasal').value.trim(),
             tenggat: box.querySelector('#cc-tenggat').value,
             sifat: box.querySelector('#cc-sifat').value,
-            id_paket: box.querySelector('#cc-paket').value
+            id_paket: box.querySelector('#cc-paket').value,
+            tanggal_terima: getLocalDateIso_()
           };
           const btn = box.querySelector('#cc-submit');
           btn.disabled = true;
@@ -764,6 +778,7 @@
             for (let i = 0; i < preparedFiles.length; i++) {
               await global.Api.call('lampiran.upload', Object.assign({ sumber_tipe: 'SURAT_MASUK', sumber_id: suratId }, preparedFiles[i]), { reqId: reqId + '_f' + i });
             }
+            clearSwrCacheSafe_();
             close();
             toast('Surat masuk dicatat: ' + res.item.nomor_agenda, 'ok');
             if (STATE.route === 'surat-masuk') renderSuratMasuk();
@@ -811,6 +826,7 @@
             tenggat: box.querySelector('#dp-tenggat').value,
             kirimNotif: box.querySelector('#dp-notif').checked
           });
+          clearSwrCacheSafe_();
           close();
           toast('Disposisi disimpan.', 'ok');
           renderSuratMasuk();
@@ -884,6 +900,7 @@
             const alasan = prompt('Masukkan alasan penarikan bukti:');
             if (!alasan || alasan.trim().length < 5) return toast('Alasan minimal 5 karakter.', 'warn');
             await global.Api.call('lampiran.tarik', { id: b.getAttribute('data-lmp-tarik'), alasan: alasan.trim() });
+            clearSwrCacheSafe_();
             toast('Lampiran ditandai DITARIK.', 'ok');
             close();
             if (onDone) onDone();
@@ -901,6 +918,7 @@
                 const compressed = await global.QrBarcode.compressImageIfNeeded(files[i]);
                 await global.Api.call('lampiran.upload', Object.assign({ sumber_tipe: sumberTipe, sumber_id: suratObj.id }, compressed));
               }
+              clearSwrCacheSafe_();
               toast('Bukti berhasil diunggah ke Drive privat.', 'ok');
               close();
               if (onDone) onDone();
@@ -922,6 +940,7 @@
   function renderSuratKeluar() {
     renderSkeletonView('Surat Keluar & Template');
     global.Api.swr('suratKeluar.list', {}, draw).then(function (r) { draw(r.data); });
+    global.Api.call('suratKeluar.list', {}).then(function (fresh) { draw(fresh); }).catch(function () {});
 
     function draw(data) {
       if (STATE.route !== 'surat-keluar') return;
@@ -932,7 +951,7 @@
 
       main.innerHTML = `
         <div class="panel-head">
-          <div><h1 style="font-size:22px;">Surat Keluar &amp; Mesin Dokumen</h1><div class="muted" style="font-size:12.5px;">Pesan nomor anti-ganda · Salin Nomor &amp; Salin Barcode QR · Template Doc Engine</div></div>
+          <div><h1 style="font-size:22px;">Surat Keluar & Mesin Dokumen</h1><div class="muted" style="font-size:12.5px;">Pesan nomor anti-ganda · Salin Nomor & Salin Barcode QR · Template Doc Engine</div></div>
           <div style="display:flex;gap:8px;flex-wrap:wrap;">
             ${canPesan ? '<button type="button" class="btn btn-primary" id="sk-btn-pesan">+ Pesan Nomor</button><button type="button" class="btn btn-secondary" id="sk-btn-susulan">Catat Susulan</button>' : ''}
             <button type="button" class="btn btn-secondary" id="sk-btn-docengine">📄 Template Doc Engine</button>
@@ -974,7 +993,7 @@
             <td>${r.jumlah_bukti > 0 ? '<span class="pill pill-ok">Ada (' + r.jumlah_bukti + ')</span>' : '<span class="pill pill-warn">Belum Ada</span>'}</td>
             <td>
               <div style="display:flex;gap:6px;flex-wrap:wrap;">
-                <button type="button" class="btn btn-primary btn-sm" data-sk-qr="${r.id}">QR &amp; Salin</button>
+                <button type="button" class="btn btn-primary btn-sm" data-sk-qr="${r.id}">QR & Salin</button>
                 <button type="button" class="btn btn-secondary btn-sm" data-sk-bukti="${r.id}">📎 Bukti</button>
               </div>
             </td>
@@ -1062,10 +1081,12 @@
               perihal: box.querySelector('#pn-perihal').value.trim(),
               tujuan: box.querySelector('#pn-tujuan').value.trim(),
               sifat: box.querySelector('#pn-sifat').value,
-              id_paket: box.querySelector('#pn-paket').value
+              id_paket: box.querySelector('#pn-paket').value,
+              tanggal: getLocalDateIso_()
             };
             if (isSusulan) payload.nomor = box.querySelector('#pn-nomor').value.trim();
             const res = await global.Api.call(isSusulan ? 'suratKeluar.catatSusulan' : 'suratKeluar.pesanNomor', payload);
+            clearSwrCacheSafe_();
             close();
             toast('Nomor diterbitkan: ' + res.item.nomor, 'ok');
             if (STATE.route === 'surat-keluar') renderSuratKeluar();
@@ -1160,6 +1181,7 @@
               if (newSt !== sk.status) {
                 await global.Api.call('suratKeluar.ubahStatus', { id: sk.id, status: newSt });
               }
+              clearSwrCacheSafe_();
               toast('Perubahan surat keluar disimpan.', 'ok');
               close();
               if (STATE.route === 'surat-keluar') renderSuratKeluar();
@@ -1174,6 +1196,7 @@
             if (!alasan || alasan.trim().length < 10) return toast('Alasan wajib minimal 10 karakter.', 'warn');
             try {
               await global.Api.call('suratKeluar.batal', { id: sk.id, alasan: alasan.trim() });
+              clearSwrCacheSafe_();
               toast('Nomor dibatalkan (tetap tercatat & tidak dipakai ulang).', 'ok');
               close();
               if (STATE.route === 'surat-keluar') renderSuratKeluar();
@@ -1224,7 +1247,7 @@
               const fields = (t && t.bidangParsed) || [];
               dyn.innerHTML = (fields.length ? fields.map(function (f) {
                 return '<div class="field-group"><label class="field-label">' + esc(f.label) + '</label><input class="input" data-de-key="' + esc(f.kunci) + '" type="' + (f.tipe === 'date' ? 'date' : (f.tipe === 'number' ? 'number' : 'text')) + '" required></div>';
-              }).join('') : '<p class="muted">Template hanya menggunakan placeholder sistem otomatis.</p>') + '<div style="display:flex;gap:8px;"><button type="submit" class="btn btn-primary">Ajukan Persetujuan &amp; TTD</button></div>';
+              }).join('') : '<p class="muted">Template hanya menggunakan placeholder sistem otomatis.</p>') + '<div style="display:flex;gap:8px;"><button type="submit" class="btn btn-primary">Ajukan Persetujuan & TTD</button></div>';
             }
             sel.addEventListener('change', buildFields);
             buildFields();
@@ -1239,7 +1262,7 @@
           } else if (tab === 'daftar') {
             body.innerHTML = '<div class="table-wrap"><table><thead><tr><th>Template</th><th>Nomor</th><th>Status</th><th>Kode Verif</th><th>Aksi</th></tr></thead><tbody>' +
               (docs.length ? docs.map(function (d) {
-                return '<tr><td>' + esc(d.templateNama) + '</td><td class="mono">' + esc(d.nomor || '(Draf)') + '</td><td>' + statusPill(d.status) + '</td><td class="mono">' + esc(d.kodeVerifikasi || '-') + '</td><td>' + (d.status !== 'TERBIT' ? '<button type="button" class="btn btn-primary btn-sm" data-de-sign="' + d.id + '">✍ TTD (PIN)</button>' : '<span class="pill pill-ok">Beku &amp; PDF Siap</span>') + '</td></tr>';
+                return '<tr><td>' + esc(d.templateNama) + '</td><td class="mono">' + esc(d.nomor || '(Draf)') + '</td><td>' + statusPill(d.status) + '</td><td class="mono">' + esc(d.kodeVerifikasi || '-') + '</td><td>' + (d.status !== 'TERBIT' ? '<button type="button" class="btn btn-primary btn-sm" data-de-sign="' + d.id + '">✍ TTD (PIN)</button>' : '<span class="pill pill-ok">Beku & PDF Siap</span>') + '</td></tr>';
               }).join('') : '<tr><td colspan="5" class="muted">Belum ada dokumen template.</td></tr>') + '</tbody></table></div>';
             body.querySelectorAll('[data-de-sign]').forEach(function (b) {
               b.addEventListener('click', async function () {
@@ -1303,7 +1326,7 @@
 
       main.innerHTML = `
         <div class="panel-head">
-          <div><h1 style="font-size:22px;">Ekspedisi &amp; Tanda Terima</h1></div>
+          <div><h1 style="font-size:22px;">Ekspedisi & Tanda Terima</h1></div>
           <div style="display:flex;gap:8px;">
             <button type="button" class="btn btn-secondary" id="eks-print">🖨 Lembar Ekspedisi (A4)</button>
             ${canCatat ? '<button type="button" class="btn btn-primary" id="eks-kirim-massal">🚚 Kirim Massal</button>' : ''}
@@ -1334,6 +1357,7 @@
           const kurir = prompt('Nama kurir / ekspedisi:') || 'Kurir Internal';
           const resi = prompt('Nomor resi (opsional):') || '';
           await global.Api.call('ekspedisi.kirim', { ids: ids, kurir: kurir, resi: resi });
+          clearSwrCacheSafe_();
           toast('Pengiriman massal dicatat.', 'ok');
           renderEkspedisi();
         });
@@ -1343,6 +1367,7 @@
           const penerima = prompt('Nama penerima tanda terima:');
           if (!penerima) return;
           await global.Api.call('ekspedisi.terima', { id: b.getAttribute('data-eks-terima'), penerima: penerima });
+          clearSwrCacheSafe_();
           toast('Tanda terima dicatat.', 'ok');
           renderEkspedisi();
         });
@@ -1380,7 +1405,7 @@
 
       main.innerHTML = `
         <div class="panel-head">
-          <div><h1 style="font-size:22px;">Paket Pengadaan</h1><div class="muted" style="font-size:12.5px;">Alur 8 tahap · Checklist berkas per tahap · Gerbang lunak &lt; 100%</div></div>
+          <div><h1 style="font-size:22px;">Paket Pengadaan</h1><div class="muted" style="font-size:12.5px;">Alur 8 tahap · Checklist berkas per tahap · Gerbang lunak < 100%</div></div>
           ${canCreate ? '<button type="button" class="btn btn-primary" id="pkt-btn-add">+ Buat Paket</button>' : ''}
         </div>
         <div class="glass-card panel">
@@ -1421,6 +1446,7 @@
                   nilai: box.querySelector('#pk-nilai').value,
                   tenggat: box.querySelector('#pk-tenggat').value
                 });
+                clearSwrCacheSafe_();
                 close();
                 toast('Paket dibuat beserta checklist bawaannya.', 'ok');
                 renderPaket();
@@ -1472,6 +1498,7 @@
           sel.addEventListener('change', async function () {
             try {
               await global.Api.call('checklist.update', { id: sel.getAttribute('data-chk-id'), status: sel.value });
+              clearSwrCacheSafe_();
               toast('Checklist diperbarui.', 'ok');
             } catch (err) { toast(err.message, 'danger'); }
           });
@@ -1488,6 +1515,7 @@
             if (!tujuan) return;
             try {
               await global.Api.call('paket.naikTahap', { id: pk.id, tahap: tujuan.trim().toUpperCase() });
+              clearSwrCacheSafe_();
               toast('Tahap paket diperbarui ke ' + tujuan.toUpperCase(), 'ok');
               openPaketDetailModal(pk.id);
             } catch (err) {
@@ -1495,6 +1523,7 @@
                 const alasan = prompt(err.message + '\nMasukkan alasan untuk tetap melanjutkan:');
                 if (!alasan) return;
                 await global.Api.call('paket.naikTahap', { id: pk.id, tahap: tujuan.trim().toUpperCase(), alasan: alasan });
+                clearSwrCacheSafe_();
                 toast('Tahap diperbarui dengan catatan gerbang lunak.', 'ok');
                 openPaketDetailModal(pk.id);
               } else { toast(err.message, 'danger'); }
@@ -1516,11 +1545,11 @@
       const main = document.getElementById('app-main');
 
       main.innerHTML = `
-        <div class="panel-head"><h1 style="font-size:22px;">Kontrak, Termin &amp; Berita Acara</h1></div>
+        <div class="panel-head"><h1 style="font-size:22px;">Kontrak, Termin & Berita Acara</h1></div>
         <div class="tabs">
           <button type="button" class="tab-btn active" data-kt-tab="ktr">Kontrak / SPK / PO / Addendum (${kontrak.length})</button>
           <button type="button" class="tab-btn" data-kt-tab="ba">Berita Acara BAP / BAST (${ba.length})</button>
-          ${canBilling ? '<button type="button" class="tab-btn" data-kt-tab="tg">Tagihan &amp; Kwitansi PDF</button>' : ''}
+          ${canBilling ? '<button type="button" class="tab-btn" data-kt-tab="tg">Tagihan & Kwitansi PDF</button>' : ''}
         </div>
         <div id="kt-body" class="glass-card panel"></div>
       `;
@@ -1569,7 +1598,7 @@
 
     container.innerHTML = `
       <div class="panel-head">
-        <strong>Tagihan Termin &amp; Kwitansi PDF Ber-QR HMAC</strong>
+        <strong>Tagihan Termin & Kwitansi PDF Ber-QR HMAC</strong>
         ${canVerify ? '<button type="button" class="btn btn-primary btn-sm" id="tg-add">+ Terbitkan Tagihan</button>' : ''}
       </div>
       <div class="table-wrap">
@@ -1578,7 +1607,7 @@
           <tbody>
             ${tagihan.length ? tagihan.map(function (t) {
               const pay = pembayaran.find(function (p) { return p.TagihanID === t.TagihanID && p.NoKwitansi; });
-              return '<tr><td class="mono">' + esc(t.KodeTagihan) + '</td><td>' + esc(t.NamaTagihan) + '</td><td>Rp ' + Number(t.Jumlah || 0).toLocaleString('id-ID') + '</td><td>' + statusPill(t.Status) + '</td><td>' + (pay ? '<button type="button" class="btn btn-secondary btn-sm" data-kw="' + esc(pay.NoKwitansi) + '">🧾 ' + esc(pay.NoKwitansi) + '</button>' : (t.Status === 'Belum Bayar' && canVerify ? '<button type="button" class="btn btn-primary btn-sm" data-pay="' + esc(t.TagihanID) + '">Catat &amp; Verifikasi</button>' : '-')) + '</td></tr>';
+              return '<tr><td class="mono">' + esc(t.KodeTagihan) + '</td><td>' + esc(t.NamaTagihan) + '</td><td>Rp ' + Number(t.Jumlah || 0).toLocaleString('id-ID') + '</td><td>' + statusPill(t.Status) + '</td><td>' + (pay ? '<button type="button" class="btn btn-secondary btn-sm" data-kw="' + esc(pay.NoKwitansi) + '">🧾 ' + esc(pay.NoKwitansi) + '</button>' : (t.Status === 'Belum Bayar' && canVerify ? '<button type="button" class="btn btn-primary btn-sm" data-pay="' + esc(t.TagihanID) + '">Catat & Verifikasi</button>' : '-')) + '</td></tr>';
             }).join('') : '<tr><td colspan="5" class="muted">Belum ada tagihan termin.</td></tr>'}
           </tbody>
         </table>
@@ -1629,7 +1658,7 @@
       const main = document.getElementById('app-main');
 
       main.innerHTML = `
-        <div class="panel-head"><h1 style="font-size:22px;">Arsip Fisik &amp; Peminjaman</h1></div>
+        <div class="panel-head"><h1 style="font-size:22px;">Arsip Fisik & Peminjaman</h1></div>
         <div class="tabs">
           <button type="button" class="tab-btn active" data-ar-tab="reg">Registri Dokumen (${arsip.length})</button>
           <button type="button" class="tab-btn" data-ar-tab="pinjam">Peminjaman (${(opData.peminjaman || []).length})</button>
@@ -1662,6 +1691,7 @@
               if (!tenggat) return;
               try {
                 await global.Api.call('arsip.pinjam', { id_arsip: b.getAttribute('data-pinjam'), tenggat_kembali: tenggat });
+                clearSwrCacheSafe_();
                 toast('Peminjaman dicatat.', 'ok');
                 renderArsip();
               } catch (err) { toast(err.message, 'danger'); }
@@ -1699,6 +1729,7 @@
             b.addEventListener('click', async function () {
               try {
                 await global.Api.call('arsip.kembali', { id_peminjaman: b.getAttribute('data-kembali') });
+                clearSwrCacheSafe_();
                 toast('Dokumen dikembalikan ke ruang arsip.', 'ok');
                 renderArsip();
               } catch (err) { toast(err.message, 'danger'); }
@@ -1775,6 +1806,7 @@
             ke_pemegang_id: box.querySelector('#sr-peg').value,
             kode_lokasi: box.querySelector('#sr-lok').value
           });
+          clearSwrCacheSafe_();
           close();
           toast('Posisi dokumen diperbarui.', 'ok');
           renderArsip();
@@ -1794,7 +1826,7 @@
       const main = document.getElementById('app-main');
       main.innerHTML = `
         <div class="panel-head">
-          <div><h1 style="font-size:22px;">Legalitas &amp; Kualifikasi</h1><div class="muted" style="font-size:12.5px;">Pengingat otomatis H-90, H-60, H-30, H-7</div></div>
+          <div><h1 style="font-size:22px;">Legalitas & Kualifikasi</h1><div class="muted" style="font-size:12.5px;">Pengingat otomatis H-90, H-60, H-30, H-7</div></div>
           ${canEdit ? '<button type="button" class="btn btn-primary" id="lgl-add">+ Tambah Legalitas</button>' : ''}
         </div>
         <div class="glass-card panel">
@@ -1832,6 +1864,7 @@
                   penerbit: box.querySelector('#lg-p').value,
                   tanggal_berakhir: box.querySelector('#lg-b').value
                 });
+                clearSwrCacheSafe_();
                 close();
                 toast('Dokumen legalitas disimpan.', 'ok');
                 renderLegalitas();
@@ -1880,6 +1913,7 @@
               ditunda_hingga: tglBaru,
               alasan: alasan.trim()
             });
+            clearSwrCacheSafe_();
             toast('Tenggat ditunda.', 'ok');
             renderRadarTenggat();
           } catch (err) { toast(err.message, 'danger'); }
@@ -1981,7 +2015,7 @@
 
       main.innerHTML = `
         <div class="panel-head">
-          <div><h1 style="font-size:22px;">Laporan &amp; Rekap</h1></div>
+          <div><h1 style="font-size:22px;">Laporan & Rekap</h1></div>
           <div style="display:flex;gap:8px;flex-wrap:wrap;">
             <button type="button" class="btn btn-secondary btn-sm" id="lap-csv">⬇ Unduh Excel (CSV)</button>
             <button type="button" class="btn btn-primary btn-sm" id="lap-pdf">📄 Unduh PDF (QR HMAC)</button>
@@ -1989,7 +2023,7 @@
         </div>
         <div class="kpi-grid">
           <div class="glass-card kpi-card"><div class="muted" style="font-size:12px;">Ekspedisi ≤ 7 Hari</div><div class="kpi-num text-ok">${(ch.slaEkspedisi && ch.slaEkspedisi.tepatWaktu) || 0}</div></div>
-          <div class="glass-card kpi-card"><div class="muted" style="font-size:12px;">Belum Tanda Terima &gt; 7h</div><div class="kpi-num text-danger">${(ch.slaEkspedisi && ch.slaEkspedisi.belumTerimaOver7) || 0}</div></div>
+          <div class="glass-card kpi-card"><div class="muted" style="font-size:12px;">Belum Tanda Terima > 7h</div><div class="kpi-num text-danger">${(ch.slaEkspedisi && ch.slaEkspedisi.belumTerimaOver7) || 0}</div></div>
           <div class="glass-card kpi-card"><div class="muted" style="font-size:12px;">Legalitas Berlaku</div><div class="kpi-num text-ok">${(ch.legalitas && ch.legalitas.BERLAKU) || 0}</div></div>
           <div class="glass-card kpi-card"><div class="muted" style="font-size:12px;">Legalitas Segera/Expired</div><div class="kpi-num text-warn">${((ch.legalitas && ch.legalitas.SEGERA) || 0) + ((ch.legalitas && ch.legalitas.KEDALUWARSA) || 0)}</div></div>
         </div>
@@ -2033,7 +2067,7 @@
         }));
         const a = document.createElement('a');
         a.href = URL.createObjectURL(new Blob(['\ufeff' + csvLines.join('\n')], { type: 'text/csv;charset=utf-8;' }));
-        a.download = 'laporan-earsip-' + new Date().toISOString().slice(0, 10) + '.csv';
+        a.download = 'laporan-earsip-' + getLocalDateIso_() + '.csv';
         a.click();
       });
 
@@ -2087,10 +2121,10 @@
       const main = document.getElementById('app-main');
 
       main.innerHTML = `
-        <div class="panel-head"><h1 style="font-size:22px;">Pengaturan &amp; Master Data (Super Admin)</h1></div>
+        <div class="panel-head"><h1 style="font-size:22px;">Pengaturan & Master Data (Super Admin)</h1></div>
         <div class="tabs">
           <button type="button" class="tab-btn active" data-pg-tab="users">Pengguna (${users.length})</button>
-          <button type="button" class="tab-btn" data-pg-tab="brand">Branding &amp; Sistem</button>
+          <button type="button" class="tab-btn" data-pg-tab="brand">Branding & Sistem</button>
           <button type="button" class="tab-btn" data-pg-tab="secrets">Kunci Rahasia</button>
           <button type="button" class="tab-btn" data-pg-tab="migrasi">Migrasi Database</button>
         </div>
@@ -2186,6 +2220,7 @@
             const obj = {};
             new FormData(e.target).forEach(function (v, k) { obj[k] = v; });
             await global.Api.call('settings.save', { settings: obj });
+            clearSwrCacheSafe_();
             toast('Pengaturan disimpan.', 'ok');
           });
         } else if (tab === 'secrets') {
@@ -2230,6 +2265,7 @@
           body.querySelector('#mg-run').addEventListener('click', async function () {
             if (!confirm('Jalankan migrasi data sekarang?')) return;
             const res = await global.Api.call('migrasi.run', { sourceId: body.querySelector('#mg-ssid').value });
+            clearSwrCacheSafe_();
             out.textContent = JSON.stringify(res, null, 2);
             toast('Migrasi selesai & penomoran otomatis disinkronkan.', 'ok');
           });
@@ -2291,7 +2327,7 @@
           box.querySelector('#um-logout').addEventListener('click', async function () {
             try { await global.Api.call('auth.logout', {}); } catch (e) {}
             global.Api.setSession(null);
-            global.Api.clearAllCache();
+            clearSwrCacheSafe_();
             global.Api.stopAdaptivePolling();
             close();
             document.getElementById('app-shell').classList.add('hidden');
