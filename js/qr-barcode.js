@@ -12,20 +12,8 @@
   }
 
   function buildQrPayloadText(sk, settings) {
-    const sertakanPerihal = !settings || String(settings.BARCODE_SERTAKAN_PERIHAL || 'TRUE').toUpperCase() === 'TRUE';
-    const isRahasia = String(sk.sifat || '').toUpperCase() === 'RAHASIA';
-
-    const lines = [
-      buildVerifyUrl(sk),
-      'Nomor: ' + String(sk.nomor || '').trim(),
-      'Tgl: ' + String(sk.tanggal || '').slice(0, 10)
-    ];
-
-    if (sertakanPerihal && !isRahasia && sk.perihal && sk.perihal !== '••••••') {
-      lines.push('Perihal: ' + String(sk.perihal).slice(0, 36));
-    }
-    return lines.join('\n');
-  }
+  return String((sk && (sk.kode_verifikasi || sk.nomor)) || '').trim();
+}
 
   function renderBarcodeCanvas(canvas, sk, settings) {
     if (!canvas) return '';
