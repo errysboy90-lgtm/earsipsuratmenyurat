@@ -36,7 +36,10 @@
   // ========================================================================
   function esc(s) {
     return String(s === undefined || s === null ? '' : s)
-      .replace(/&/g, '&').replace(/</g, '<').replace(/>/g, '>').replace(/"/g, '"');
+      .replace(/&/g, '&')
+      .replace(/</g, '<')
+      .replace(/>/g, '>')
+      .replace(/"/g, '"');
   }
 
   function toast(msg, type) {
@@ -939,12 +942,17 @@
   // ========================================================================
   function renderSuratKeluar() {
     renderSkeletonView('Surat Keluar & Template');
-    global.Api.swr('suratKeluar.list', {}, draw).then(function (r) { draw(r.data); });
-    global.Api.call('suratKeluar.list', {}).then(function (fresh) { draw(fresh); }).catch(function () {});
+    global.Api.swr('suratKeluar.list', {}, draw).then(function (r) {
+      if (r && r.data) draw(r.data);
+    });
+    global.Api.call('suratKeluar.list', {}).then(function (fresh) {
+      draw(fresh);
+    }).catch(function () {});
 
     function draw(data) {
       if (STATE.route !== 'surat-keluar') return;
-      const items = (data && data.items) || [];
+      const rawItems = (data && data.items) || [];
+      const items = rawItems.slice().reverse();
       const role = STATE.user.peran;
       const canPesan = ['Super Admin', 'Admin', 'Staf'].indexOf(role) !== -1;
       const main = document.getElementById('app-main');
@@ -985,7 +993,7 @@
         main.querySelector('#sk-tbody').innerHTML = rows.length ? rows.map(function (r) {
           const locked = r.perihal_terkunci === true || String(r.perihal_terkunci).toUpperCase() === 'TRUE';
           return `<tr>
-            <td class="mono text-cyan"><strong>${esc(r.nomor)}</strong><div class="muted" style="font-size:11px;">${esc(String(r.tanggal).slice(0, 10))}</div></td>
+            <td class="mono text-cyan"><strong>${esc(r.nomor)}</strong><div class="muted" style="font-size:11px;">${esc(String(r.tanggal || '').slice(0, 10))}</div></td>
             <td><span class="pill pill-muted">${esc(r.kode_jenis)}</span></td>
             <td>${esc(r.tujuan || '-')}</td>
             <td>${locked ? '🔒 ' : ''}${esc(r.perihal)}</td>
